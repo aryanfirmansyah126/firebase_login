@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:tugas_pertemuan9/api/api_service.dart';
 import 'firebase_options.dart';
 import 'notification_detail_screen.dart';
 
@@ -21,6 +24,25 @@ class NotificationService {
   static final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   static final FlutterLocalNotificationsPlugin _localNotif =
       FlutterLocalNotificationsPlugin();
+
+  /// [Materi 9] Siaran "ada pesan baru masuk saat aplikasi dibuka".
+  /// Dashboard mendengarkan stream ini untuk memperbarui badge kotak masuk.
+  static final StreamController<RemoteMessage> _foregroundController =
+      StreamController<RemoteMessage>.broadcast();
+
+  static Stream<RemoteMessage> get onForegroundMessage =>
+      _foregroundController.stream;
+
+  /// [Materi 9] Ambil FCM token HP ini (untuk didaftarkan ke backend).
+  static Future<String?> getToken() async {
+    try {
+      // ignore: deprecated_member_use
+      return await _messaging.getToken();
+    } catch (e) {
+      debugPrint('[FCM] Gagal mengambil token: $e');
+      return null;
+    }
+  }
 
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
     'high_importance_channel',
@@ -61,8 +83,16 @@ class NotificationService {
     }
 
     // ignore: deprecated_member_use
-    _messaging.onTokenRefresh.listen((newToken) {
+    _messaging.onTokenRefresh.listen((newToken) async {
       debugPrint('[FCM] TOKEN BARU: $newToken');
+      // [Materi 9] Token berganti -> beri tahu backend (jika sedang login)
+      if (FirebaseAuth.instance.currentUser != null) {
+        try {
+          await ApiService.registerDevice(newToken);
+        } on ApiException catch (e) {
+          debugPrint('[API] Gagal memperbarui token: $e');
+        }
+      }
     });
 
     await _messaging.subscribeToTopic('kelas');
@@ -89,6 +119,8 @@ class NotificationService {
 
   static Future<void> _showForegroundNotification(RemoteMessage message) async {
     debugPrint('[FCM] Pesan FOREGROUND: ${message.notification?.title}');
+    _foregroundController.add(message); // [Materi 9]
+
     final notification = message.notification;
     if (notification == null) return;
 
