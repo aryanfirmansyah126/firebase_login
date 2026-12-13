@@ -2,7 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import 'fcm_token_card.dart';
+import 'package:tugas_pertemuan9/screens/dashboard_screen.dart';
 import 'firebase_options.dart';
 import 'notification_service.dart';
 
@@ -48,7 +48,10 @@ class AuthWrapper extends StatelessWidget {
           );
         }
         if (snapshot.hasData) {
-          return UserInfoScreen(user: snapshot.data!);
+          return DashboardScreen(
+            key: ValueKey(snapshot.data!.uid),
+            user: snapshot.data!,
+          );
         }
         return const LoginScreen();
       },
@@ -123,76 +126,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class UserInfoScreen extends StatelessWidget {
-  final User user;
-  const UserInfoScreen({super.key, required this.user});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Informasi Akun'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => FirebaseAuth.instance.signOut(),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            children: [
-              const Icon(Icons.account_circle, size: 80, color: Colors.blue),
-              const SizedBox(height: 12),
-              const Text(
-                'Berhasil Login!',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.email),
-                        title: const Text('Email Terdaftar'),
-                        subtitle: Text(user.email ?? '-'),
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.fingerprint),
-                        title: const Text('User ID (UID)'),
-                        subtitle: Text(user.uid),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                  onPressed: () => FirebaseAuth.instance.signOut(),
-                  icon: const Icon(Icons.logout, color: Colors.white),
-                  label: const Text(
-                    'Keluar Akun',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const FcmTokenCard(),
-            ],
-          ),
         ),
       ),
     );
